@@ -8,7 +8,21 @@ static String nuottiNimi (int n) { return MidiMessage::getMidiNoteName (n, true,
 void Aaltoikkuna::poll()
 {
     const uint32_t k = proc.moottori.nakyma.kello; const bool soi = proc.soiva >= 0; if (soi) hiljaa = 0; else if (hiljaa < 99) ++hiljaa;
-    if (const int t = proc.taittoja; t != taittoja) { taittoja = t; const int n = proc.taitettu; teksti = nuottiNimi (n) + u8 (" ei ole basso. Soitan ") + nuottiNimi (ba::taita (n)) + "."; viesti = 75; repaint(); }
+    // kärsivällisyys loppuu vähitellen ja palaa, kun korkeita nuotteja ei ole kuulunut 20 sekuntiin
+    if (++rauha > 600) kerta = 0;
+    if (const int t = proc.sointuja; t != sointuja) { sointuja = t; teksti = "Yksi kerrallaan, kiitos."; viesti = 75; repaint(); }
+    if (const int t = proc.taittoja; t != taittoja)
+    {
+        taittoja = t; rauha = 0; const int n = proc.taitettu; const String k = nuottiNimi (ba::taita (n));
+        switch (kerta++)
+        {
+            case 0: teksti = nuottiNimi (n) + " ei ole basso. Soitan " + k + "."; break;
+            case 1: teksti = "Kuten sanoin, " + k + "."; break;
+            case 2: teksti = "Juniper on tuolla."; break;
+            default: teksti = u8 ("Hyvä on. ") + k + ". Taas."; break;
+        }
+        viesti = 75; repaint();
+    }
     if (viesti > 0 && --viesti == 0) repaint();
     if (soi && k != kello) { kello = k; elossa = true; proc.moottori.nakyma.lue (true, a, 512); proc.moottori.nakyma.lue (false, b, 512); repaint(); }
     if (hiljaa > 12)

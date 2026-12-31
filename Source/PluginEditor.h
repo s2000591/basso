@@ -8,12 +8,12 @@
 class Aaltoikkuna : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    explicit Aaltoikkuna (BassoProcessor& p) : proc (p), taittoja (p.taittoja) { esi.prepare (48000); }
+    explicit Aaltoikkuna (BassoProcessor& p) : proc (p), taittoja (p.taittoja), sointuja (p.sointuja) { esi.prepare (48000); }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override { ulos = ! ulos; repaint(); }
     void poll();
 private:
-    BassoProcessor& proc; ba::Moottori esi; ba::Asetus viime; bool ulos = true, elossa = false, tehty = false; uint32_t kello = 0; int hiljaa = 99, viesti = 0, taittoja; juce::String teksti;
+    BassoProcessor& proc; ba::Moottori esi; ba::Asetus viime; bool ulos = true, elossa = false, tehty = false; uint32_t kello = 0; int hiljaa = 99, viesti = 0, taittoja, sointuja, kerta = 0, rauha = 0; juce::String teksti;
     std::vector<float> a, b;      // lopputulos, oskillaattori
 };
 

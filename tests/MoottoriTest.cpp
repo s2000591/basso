@@ -51,6 +51,19 @@ int main (int argc, char** argv)
     { std::mt19937 r (3); auto u = [&] { return (double) r() / 4294967296.0; }; bool ok = true; for (int k = 0; k < 150; ++k) { Asetus a; a.malli = k % mCount; a.suodin = k % kSuotimet; for (int i = 0; i < pTaso; ++i) { const auto& m = maaritykset()[(size_t) i]; a.v[(size_t) i] = u() < .4 ? (u() < .5 ? m.lo : m.hi) : m.lo + u() * (m.hi - m.lo); } const double fs = k % 3 == 0 ? 44100 : k % 3 == 1 ? 48000 : 96000; soita (a, { { 0, .5, 16 + k % 40, 1 }, { .4, .5, 30, .5 }, { 1, .1, 59, 1 } }, 3, 140, L, R, fs); for (float x : L) if (! std::isfinite (x) || std::abs (x) > 1) ok = false; } check (ok, "ääriasennot kestävät"); }
     // nappulan kääntö ja uudelleenisku eivät naksahda: suurin yksittäinen hyppy
     { Asetus a; a.malli = mTaittaja; a.v[pMuoto] = 0; a.v[pSub] = 0.5; a.v[pSus] = 1; a.v[pCut] = .4; a.v[pVerho] = 0; a.v[pDrive] = 0; soita (a, { { 0, .37, 33, .8 }, { .37, .4, 33, .8 }, { .77, .5, 38, .8 } }, 2, 120, L, R); double h = 0; for (size_t i = 1; i < L.size(); ++i) h = std::max (h, (double) std::abs (L[i] - L[i - 1])); check (h < 0.03, "uusi isku ei naksahda: " + std::to_string (h)); }
+    // sama kaikilla ehdokkailla: soivan päälle isketty nuotti ei saa olla napsuvampi kuin hiljaisuudesta isketty
+    {
+        double pahin = -99; std::string kuka; auto ylapaa = [] (V x, int a, int n) { for (int k = 0; k < 4; ++k) { double z = 0; for (auto& q : x) { z += (q - z) * 0.325; q = (float) (q - z); } } double h = 0; for (int i = a; i < a + n; ++i) h = std::max (h, (double) std::abs (x[(size_t) i])); return 20 * std::log10 (h + 3e-4); };
+        for (int m = 0; m < mCount; ++m) for (int i = 0; i < kEhdokkaita; ++i)
+        {
+            double t[2]; for (int u = 0; u < 2; ++u) { Moottori e; e.set (preset (m, i)); e.prepare (48000); L.assign (24000, 0); R = L; if (u) e.noteOn (33, .75); e.process (L.data(), R.data(), 14011, 120, true, 0); if (u) e.noteOff (33); e.noteOn (36, .75); e.process (&L[14011], &R[14011], 9000, 120, true, 0); t[u] = ylapaa (L, 14011, 480); }
+            if (t[1] - t[0] > pahin) { pahin = t[1] - t[0]; kuka = ehdokas (m, i).nimi; }
+        }
+        check (pahin < 4, "ehdokkaat eivät napsu uudella iskulla: pahin +" + std::to_string (pahin) + " dB (" + kuka + ")");
+        // basson vaihto kesken soivan nuotin
+        double h = 0; Asetus a; a.malli = mTaittaja; a.v[pMuoto] = 0; a.v[pSub] = .5; a.v[pSus] = 1; a.v[pCut] = .35; a.v[pVerho] = 0; a.v[pDrive] = 0; a.v[pReso] = 0; Moottori e; e.set (a); e.prepare (48000); L.assign (48000, 0); R = L; e.noteOn (33, .8); e.process (L.data(), R.data(), 20011, 120, true, 0); a.suodin = 2; e.set (a); e.process (&L[20011], &R[20011], 10007, 120, true, 0); a.malli = mFm; e.set (a); e.process (&L[30018], &R[30018], 10000, 120, true, 0);
+        for (size_t i = 1; i < 40000; ++i) h = std::max (h, (double) std::abs (L[i] - L[i - 1])); check (h < 0.03, "basson vaihto kesken nuotin ei naksahda: " + std::to_string (h));
+    }
     // suorituskyky
     { double pahin = 0; for (int s = 0; s < kSuotimet; ++s) { auto a = preset (mReese, 2); a.suodin = s; const auto t0 = std::chrono::steady_clock::now(); soita (a, { { 0, 20, 33, .8 } }, 20, 120, L, R); pahin = std::max (pahin, std::chrono::duration<double> (std::chrono::steady_clock::now() - t0).count() / 10); } std::printf ("   suoritin pahimmillaan %.1f %%\n", pahin * 100); check (pahin < 0.15, "kevyt"); }
     // demot: jokainen ehdokas samalla kuviolla + rumpuohjurina väistö pois

@@ -40,13 +40,14 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     juce::MidiKeyboardState nappaimet;
     ba::Moottori moottori;                        // käyttöliittymä lukee vain nakyman
-    std::atomic<int> soiva { -1 }, taitettu { -1 }, taittoja { 0 };
+    std::atomic<int> soiva { -1 }, taitettu { -1 }, taittoja { 0 }, sointuja { 0 };
 
 private:
     void aseta (const ba::Asetus&, bool vaisto);
     void set (const juce::String& id, double v);
     void talleta();
     std::array<std::atomic<float>*, ba::pCount> arvot {}; std::atomic<float>*malli = nullptr, *suodin = nullptr;
+    int64_t naytteita = 0, viimeIsku = -1000000; int viimeNuotti = -1;
     std::vector<juce::ValueTree> historia; int ohjelma = 0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BassoProcessor)
 };

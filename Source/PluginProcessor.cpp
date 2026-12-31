@@ -43,12 +43,13 @@ void BassoProcessor::processBlock (AudioBuffer<float>& buf, MidiBuffer& midi)
     for (const auto meta : midi)
     {
         const auto m = meta.getMessage(); aja (jlimit (0, n, meta.samplePosition));
-        if (m.isNoteOn()) { const int k = m.getNoteNumber(); if (ba::taita (k) != k) { taitettu = k; ++taittoja; } moottori.noteOn (k, m.getFloatVelocity()); }
-        else if (m.isNoteOff()) moottori.noteOff (m.getNoteNumber());
+        if (m.isNoteOn()) { const int k = m.getNoteNumber(); if (ba::taita (k) != k) { taitettu = k; ++taittoja; }
+                              const int64_t t = naytteita + meta.samplePosition; if (viimeNuotti >= 0 && viimeNuotti != k && t - viimeIsku < (int64_t) (0.03 * getSampleRate())) ++sointuja; viimeIsku = t; viimeNuotti = k; moottori.noteOn (k, m.getFloatVelocity()); }
+        else if (m.isNoteOff()) { moottori.noteOff (m.getNoteNumber()); if (m.getNoteNumber() == viimeNuotti) viimeNuotti = -1; }
         else if (m.isPitchWheel()) moottori.bend ((m.getPitchWheelValue() - 8192) / 8192.0 * 2.0);
         else if (m.isAllNotesOff() || m.isAllSoundOff()) moottori.kaikkiPois();
     }
-    aja (n); soiva = moottori.soi() ? moottori.nuotti() : -1;
+    naytteita += n; aja (n); soiva = moottori.soi() ? moottori.nuotti() : -1;
 }
 
 void BassoProcessor::set (const String& id, double v) { if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 ((float) v)); }

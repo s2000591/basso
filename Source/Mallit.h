@@ -68,8 +68,10 @@ public:
         kw = 0; ph = mph = 0; fb1 = fb2 = lp = kohinaLp = 0; heraa = 0;
     }
     // Uusi isku: vaihe aina samasta kohdasta, joten jokainen isku on samanlainen. Reese juoksee vapaana.
-    void isku (double f, const double* m)
+    void isku (double f, const double* m, const Oskillaattori* edellinen = nullptr)
     {
+        if (edellinen != nullptr && edellinen != this) for (int i = 0; i < 7; ++i) pino[i] = edellinen->pino[i];
+        std::fill (kieli.begin(), kieli.end(), 0.0f); lp = kohinaLp = ed = taso = dc = ala = 0; laskuri = 0; for (auto& q : fo) q.a = q.b = 0;
         ph = mph = 0; alakierros = false; fb1 = fb2 = 0; arpa = 1; a.nollaa (0.5); b.nollaa (0.5); orja.nollaa (0.5); rng.s = 0x1234567;
         heraa = heraaN = std::max (8, (int) (fs / f)); paikka = 0.03 + 0.47 * m[0];
     }
