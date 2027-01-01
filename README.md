@@ -5,6 +5,8 @@ Liian korkea nuotti taittuu oktaaveittain alas. Windows VST3 ja erillinen ohjelm
 
 ![Basso](docs/kuvat/basso.png)
 
+> **0.1.2:** kevyemmät suotimet ja säröt uudemmasta kirjastosta. Ääni on ennallaan: 45 koetta on bitilleen samoja. Ei kokeiltu DAWissa.
+
 ## Käyttö
 
 1. **Tyyppi** ylhäältä: seitsemän erilaista tapaa tehdä basso.
